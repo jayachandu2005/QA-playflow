@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Shopping Cart — PayFlow Demo Store{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 18px;">Shopping Cart</h1>
+
+{% if error %}
+<div class="alert alert-danger" id="cart-error">{{ error }}</div>
+{% endif %}
+
+{% if items %}
+<div class="split-layout">
+    <div class="card table-wrap">
+        <table id="cart-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Unit Price</th>
+                    <th>Quantity</th>
+                    <th>Line Total</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr id="cart-item-{{ item.product_id }}" data-product-id="{{ item.product_id }}">
+                    <td>
+                        <strong id="cart-item-name-{{ item.product_id }}">{{ item.name }}</strong><br>
+                        <small style="color:var(--text-muted);">{{ item.sku }}</small>
+                    </td>
+                    <td id="cart-unit-price-{{ item.product_id }}">{{ item.formatted_price }}</td>
+                    <td>
+                        <div style="display:flex; align-items:center; gap:6px; max-width:165px;">
+                            <input
+                                type="number"
+                                id="cart-qty-{{ item.product_id }}"
+                                class="input"
+                                value="{{ item.quantity }}"
+                                min="1"
+                                max="20"
+                                style="width: 72px; padding: 6px 8px;"
+                            >
+                            <button
+                                type="button"
+                                id="update-qty-btn-{{ item.product_id }}"
+                                class="btn btn-secondary btn-sm"
+                                onclick="updateCartQuantity({{ item.product_id }}, document.getElementById('cart-qty-{{ item.product_id }}').value)"
+                            >
+                                Update
+                            </button>
+                        </div>
+                    </td>
+                    <td id="line-total-{{ item.product_id }}"><strong>{{ item.line_total_formatted }}</strong></td>
+                    <td>
+                        <button
+                            type="button"
+                            id="remove-item-btn-{{ item.product_id }}"
+                            class="btn btn-danger btn-sm"
+                            onclick="removeFromCart({{ item.product_id }})"
+                        >
+                            Remove
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2 style="margin-top:0;">Order Summary</h2>
+        <div class="summary-row">
+            <span>Subtotal</span>
+            <span id="cart-subtotal">{{ totals.subtotal_formatted }}</span>
+        </div>
+        <div class="summary-row">
+            <span>Shipping</span>
+            <span id="cart-shipping">{{ totals.shipping_formatted }}</span>
+        </div>
+        <div class="summary-row total">
+            <span>Total</span>
+            <span id="cart-total" data-paise="{{ totals.total_paise }}">{{ totals.total_formatted }}</span>
+        </div>
+        <div style="margin-top: 18px; display:flex; flex-direction:column; gap:10px;">
+            <a href="{{ url_for('checkout_page') }}" id="proceed-to-checkout-btn" class="btn btn-primary">
+                Proceed to Checkout
+            </a>
+            <a href="{{ url_for('products_list') }}" id="continue-shopping-btn" class="btn btn-secondary">
+                Continue Shopping
+            </a>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card" id="empty-cart-message" style="text-align:center; padding:44px;">
+    <h2>Your shopping cart is empty</h2>
+    <p style="color:var(--text-muted);">Browse our demo store and add items to test the payment flow.</p>
+    <a href="{{ url_for('products_list') }}" id="browse-products-btn" class="btn btn-primary">Browse Products</a>
+</div>
+{% endif %}
+{% endblock %}

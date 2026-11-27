@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}3DS OTP Authentication — {{ order.order_ref }}{% endblock %}
+
+{% block content %}
+<div class="otp-box">
+    <div class="alert alert-info" id="otp-simulator-banner">
+        <strong>Simulated 3D Secure / ACS Authentication:</strong> Enter a test OTP below.
+    </div>
+
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h1 id="otp-bank-name" style="margin:0; font-size:1.3rem;">PayFlow Bank ACS Verification</h1>
+            <span class="badge badge-info">2FA / OTP</span>
+        </div>
+
+        <div class="summary-row">
+            <span>Merchant</span>
+            <span>PayFlow Demo Store</span>
+        </div>
+        <div class="summary-row">
+            <span>Order Ref</span>
+            <strong id="otp-order-ref">{{ order.order_ref }}</strong>
+        </div>
+        <div class="summary-row">
+            <span>Instrument</span>
+            <span id="otp-masked-instrument">{{ sim_session.masked_instrument or 'TEST INSTRUMENT' }}</span>
+        </div>
+        <div class="summary-row">
+            <span>Transaction Amount</span>
+            <strong id="otp-amount">{{ order.total_paise|inr }}</strong>
+        </div>
+
+        <div class="alert alert-warning" id="otp-test-hint" style="margin-top:14px; font-size:0.86rem;">
+            <strong>Supported Test OTPs:</strong>
+            <code>123456</code> = Approve &bull;
+            <code>999999</code> = Bank Decline &bull;
+            <code>777777</code> = Pending &bull;
+            Any other 6 digits = Invalid OTP
+        </div>
+
+        {% if error %}
+        <div class="alert alert-danger" id="otp-error">{{ error }}</div>
+        {% endif %}
+
+        {% if resend_message %}
+        <div class="alert alert-success" id="otp-resend-msg">{{ resend_message }}</div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('simulator_otp', attempt_id=sim_session.attempt_id) }}" id="otp-form">
+            <div class="form-group">
+                <label for="otp-input">Enter 6-Digit One-Time Password</label>
+                <input
+                    type="text"
+                    id="otp-input"
+                    name="otp"
+                    class="input otp-input"
+                    maxlength="6"
+                    autocomplete="off"
+                    placeholder="••••••"
+                >
+                <small id="otp-attempts-remaining" style="color:var(--text-muted);">
+                    Remaining attempts: {{ sim_session.max_otp_attempts - sim_session.otp_attempts }} of {{ sim_session.max_otp_attempts }}
+                </small>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
+                <button type="submit" name="action" value="submit" id="otp-submit-btn" class="btn btn-primary">
+                    Verify OTP &amp; Complete Payment
+                </button>
+                <div style="display:flex; gap:10px;">
+                    <button type="submit" name="action" value="resend" id="otp-resend-btn" class="btn btn-secondary" style="flex:1;">
+                        Resend OTP
+                    </button>
+                    <button type="submit" name="action" value="cancel" id="otp-cancel-btn" class="btn btn-danger" style="flex:1;">
+                        Cancel Payment
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

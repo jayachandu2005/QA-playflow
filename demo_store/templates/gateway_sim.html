@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Simulated Payment Gateway — {{ order.order_ref }}{% endblock %}
+
+{% block content %}
+<div class="gateway-shell">
+    <div class="alert alert-warning" id="simulator-banner">
+        <strong>LOCAL PAYMENT SIMULATOR:</strong> Simulated test gateway for QA automation.
+        This is <strong>not</strong> a real Razorpay or bank transaction.
+    </div>
+
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <div>
+                <h1 style="margin:0; font-size:1.35rem;">PayFlow Gateway Checkout</h1>
+                <small style="color:var(--text-muted);">
+                    Order: <strong id="gw-order-ref">{{ order.order_ref }}</strong> &bull;
+                    GW Order: <span id="gw-gateway-order-id">{{ sim_session.gateway_order_id }}</span>
+                </small>
+            </div>
+            <div style="text-align:right;">
+                <small style="color:var(--text-muted);">Amount</small><br>
+                <strong id="gw-amount" style="font-size:1.25rem; color:var(--primary);">{{ order.total_paise|inr }}</strong>
+            </div>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-danger" id="gw-error">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('simulator_checkout', attempt_id=sim_session.attempt_id) }}" id="gateway-form">
+            <div class="form-group">
+                <label for="gw-method-select">Payment Method</label>
+                <select name="payment_method" id="gw-method-select" onchange="toggleMethodFields()">
+                    <option value="card" {% if sim_session.payment_method == 'card' %}selected{% endif %}>Debit / Credit Card</option>
+                    <option value="upi" {% if sim_session.payment_method == 'upi' %}selected{% endif %}>UPI</option>
+                    <option value="netbanking" {% if sim_session.payment_method == 'netbanking' %}selected{% endif %}>NetBanking</option>
+                </select>
+            </div>
+
+            <div id="card-fields">
+                <div class="form-group">
+                    <label for="sim-card-number">Test Card Number</label>
+                    <input type="text" id="sim-card-number" name="card_number" class="input" value="4000000000000001" placeholder="4000 0000 0000 0001">
+                    <small style="color:var(--text-muted);">
+                        Success: <code>4000000000000001</code> &bull;
+                        Decline: <code>4000000000000002</code> &bull;
+                        Pending: <code>4000000000000003</code>
+                    </small>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="sim-card-expiry">Expiry (MM/YY)</label>
+                        <input type="text" id="sim-card-expiry" name="card_expiry" class="input" value="12/29">
+                    </div>
+                    <div class="form-group">
+                        <label for="sim-card-cvv">CVV</label>
+                        <input type="password" id="sim-card-cvv" name="card_cvv" class="input" value="123">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="sim-card-name">Cardholder Name</label>
+                    <input type="text" id="sim-card-name" name="card_name" class="input" value="{{ order.customer_name }}">
+                </div>
+            </div>
+
+            <div id="upi-fields" style="display:none;">
+                <div class="form-group">
+                    <label for="sim-upi-id">Test UPI ID</label>
+                    <input type="text" id="sim-upi-id" name="upi_id" class="input" value="success@payflow" placeholder="success@payflow">
+                    <small style="color:var(--text-muted);">
+                        Success: <code>success@payflow</code> &bull;
+                        Fail: <code>fail@payflow</code> &bull;
+                        Pending: <code>pending@payflow</code>
+                    </small>
+                </div>
+            </div>
+
+            <div id="netbanking-fields" style="display:none;">
+                <div class="form-group">
+                    <label for="sim-bank-select">Select Demo Bank</label>
+                    <select id="sim-bank-select" name="bank_code">
+                        <option value="PFDB">PayFlow Demo Bank</option>
+                        <option value="TESTHDFC">Test HDFC Sandbox</option>
+                        <option value="TESTICICI">Test ICICI Sandbox</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="sim-scenario">Simulated Outcome Override</label>
+                <select name="scenario" id="sim-scenario">
+                    <option value="auto" selected>Auto (determined by test card / UPI / OTP)</option>
+                    <option value="success">Force Success (with OTP 123456)</option>
+                    <option value="fail">Force Bank Failure</option>
+                    <option value="pending">Force Bank Pending</option>
+                </select>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top: 16px;">
+                <button type="submit" name="action" value="pay" id="gw-pay-btn" class="btn btn-primary" style="flex:1;">
+                    Pay {{ order.total_paise|inr }} &rarr; Continue to OTP
+                </button>
+                <button type="submit" name="action" value="cancel" id="gw-cancel-btn" class="btn btn-secondary">
+                    Cancel Payment
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleMethodFields() {
+    const method = document.getElementById("gw-method-select").value;
+    document.getElementById("card-fields").style.display = method === "card" ? "block" : "none";
+    document.getElementById("upi-fields").style.display = method === "upi" ? "block" : "none";
+    document.getElementById("netbanking-fields").style.display = method === "netbanking" ? "block" : "none";
+}
+toggleMethodFields();
+</script>
+{% endblock %}

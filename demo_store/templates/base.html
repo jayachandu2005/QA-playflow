@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PayFlow Demo Store{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <div class="container navbar-inner">
+            <a href="{{ url_for('home') }}" class="brand" id="nav-brand-link">
+                <span class="brand-mark">PF</span>
+                <span>PayFlow Demo Store</span>
+            </a>
+            <nav class="nav-links">
+                <a href="{{ url_for('home') }}" class="nav-link" id="nav-home-link">Home</a>
+                <a href="{{ url_for('products_list') }}" class="nav-link" id="nav-products-link">Products</a>
+                <a href="{{ url_for('order_history_page') }}" class="nav-link" id="nav-orders-link">Order History</a>
+                <a href="{{ url_for('cart_page') }}" class="cart-pill" id="nav-cart-link">
+                    <span>Cart</span>
+                    <span class="cart-badge" id="nav-cart-count">{{ cart_count }}</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="env-ribbon">
+        <div class="container env-ribbon-inner">
+            <span id="gateway-mode-indicator">
+                {% if is_simulated_gateway %}
+                Active Payment Mode: <strong>LOCAL PAYMENT SIMULATOR</strong> (Test Sandbox — Not a real Razorpay transaction)
+                {% else %}
+                Active Payment Mode: <strong>RAZORPAY TEST MODE</strong> (Authorized Sandbox Only)
+                {% endif %}
+            </span>
+            <span>Free Shipping on orders ≥ ₹1,000</span>
+        </div>
+    </div>
+
+    <main>
+        <div class="container">
+            <div id="global-cart-toast" class="alert alert-success" style="display: none;"></div>
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <span>PayFlow QA — End-to-End E-Commerce & Payment Automation Sandbox</span>
+            <span>Test & Sandbox Use Only — No Real Money Transactions</span>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/store.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

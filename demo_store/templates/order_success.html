@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Order Confirmed — {{ order.order_ref }}{% endblock %}
+
+{% block content %}
+<div class="gateway-shell">
+    <div class="card">
+        <div class="alert alert-success" id="success-banner">
+            <h1 id="success-heading" style="margin:0 0 4px; font-size:1.5rem;">Order Placed &amp; Payment Confirmed!</h1>
+            <p style="margin:0;">Thank you, {{ order.customer_name }}. Your order has been verified and confirmed.</p>
+        </div>
+
+        <div class="summary-row">
+            <span>Order Reference</span>
+            <strong id="order-ref">{{ order.order_ref }}</strong>
+        </div>
+        <div class="summary-row">
+            <span>Transaction Reference</span>
+            <strong id="transaction-ref">{{ order.gateway_payment_id }}</strong>
+        </div>
+        <div class="summary-row">
+            <span>Gateway Order ID</span>
+            <span id="gateway-order-ref">{{ order.gateway_order_id }}</span>
+        </div>
+        <div class="summary-row">
+            <span>Gateway Provider</span>
+            <span id="gateway-mode-badge" class="badge badge-info">{{ order.gateway_provider|upper }}</span>
+        </div>
+        <div class="summary-row">
+            <span>Payment Status</span>
+            <span id="payment-status" class="badge badge-success">{{ order.payment_status }}</span>
+        </div>
+        <div class="summary-row">
+            <span>Order Status</span>
+            <span id="order-status" class="badge badge-success">{{ order.order_status }}</span>
+        </div>
+        <div class="summary-row">
+            <span>Shipping To</span>
+            <span>{{ order.shipping_address }}, {{ order.shipping_city }}, {{ order.shipping_state }} - {{ order.shipping_pincode }}</span>
+        </div>
+
+        <h3 style="margin:20px 0 8px;">Items Ordered</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order['items'] %}
+                <tr>
+                    <td>{{ item.product_name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.line_total_paise|inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="summary-row total">
+            <span>Total Paid</span>
+            <span id="order-total" data-paise="{{ order.total_paise }}">{{ order.total_paise|inr }}</span>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;">
+            <a href="{{ url_for('order_history_page') }}" id="view-order-history-btn" class="btn btn-primary" style="flex:1;">
+                View Order History
+            </a>
+            <a href="{{ url_for('products_list') }}" id="continue-shopping-btn" class="btn btn-secondary" style="flex:1;">
+                Continue Shopping
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

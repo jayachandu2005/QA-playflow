@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Products — PayFlow Demo Store{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 24px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+        <div>
+            <h1 style="margin:0 0 4px; font-size:1.5rem;">Product Catalog</h1>
+            <p style="margin:0; color:var(--text-muted); font-size:0.92rem;">
+                Showing <span id="catalog-result-count">{{ products|length }}</span> product(s)
+                {% if search_query %} for "<strong>{{ search_query }}</strong>"{% endif %}
+                {% if selected_category %} in <strong>{{ selected_category }}</strong>{% endif %}
+            </p>
+        </div>
+        <form action="{{ url_for('products_list') }}" method="get" class="search-bar" style="min-width: 320px;" id="catalog-search-form">
+            <input
+                type="text"
+                name="q"
+                id="catalog-search-input"
+                class="input"
+                value="{{ search_query }}"
+                placeholder="Search products..."
+            >
+            <select name="category" id="catalog-category-select" style="width:auto; min-width:140px;">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" id="catalog-search-btn" class="btn btn-primary">Filter</button>
+        </form>
+    </div>
+</div>
+
+{% if products %}
+<div class="product-grid" id="catalog-products-grid">
+    {% for product in products %}
+    <article class="product-card" id="product-card-{{ product.id }}" data-product-name="{{ product.name }}">
+        <div>
+            <div class="product-thumb">{{ product.category }}</div>
+            <span class="badge badge-info">{{ product.badge }}</span>
+            <a href="{{ url_for('product_detail', product_id=product.id) }}" class="product-title" id="product-title-{{ product.id }}">
+                {{ product.name }}
+            </a>
+            <p style="font-size:0.88rem; color:var(--text-muted); margin:6px 0 10px;">
+                {{ product.description }}
+            </p>
+        </div>
+        <div>
+            <div class="product-price" id="product-price-{{ product.id }}">{{ product.formatted_price }}</div>
+            <div style="display:flex; gap:8px;">
+                <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    style="flex:1;"
+                    id="add-to-cart-{{ product.id }}"
+                    onclick="addToCart({{ product.id }}, 1)"
+                >
+                    Add to Cart
+                </button>
+                <a href="{{ url_for('product_detail', product_id=product.id) }}" class="btn btn-secondary btn-sm" id="view-product-{{ product.id }}">
+                    View Details
+                </a>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card" id="no-products-found" style="text-align:center; padding:42px;">
+    <h3>No matching products found</h3>
+    <p style="color:var(--text-muted);">Try another search term or browse the full catalog.</p>
+    <a href="{{ url_for('products_list') }}" class="btn btn-primary" id="reset-catalog-btn">Reset Filters</a>
+</div>
+{% endif %}
+{% endblock %}

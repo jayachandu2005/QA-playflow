@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}PayFlow Demo Store — Home{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <span class="badge badge-info" style="margin-bottom: 12px;">QA Automation Sandbox</span>
+    <h1>Smart Tech Gear. Seamless Payment Testing.</h1>
+    <p>
+        Explore our demo electronics catalog, manage your shopping cart, and verify end-to-end
+        checkout, gateway authorization, and OTP authentication flows.
+    </p>
+    <form action="{{ url_for('products_list') }}" method="get" class="search-bar" id="home-search-form">
+        <input
+            type="text"
+            name="q"
+            id="home-search-input"
+            class="input"
+            placeholder="Search products (e.g., Wireless Headphones, Mechanical Keyboard, SSD)..."
+        >
+        <button type="submit" id="home-search-btn" class="btn btn-primary">Search Catalog</button>
+    </form>
+</section>
+
+<section style="margin-bottom: 24px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+        <h2 style="margin:0;">Browse by Category</h2>
+        <a href="{{ url_for('products_list') }}" class="btn btn-secondary btn-sm" id="view-all-products-btn">View All {{ all_products|length }} Products</a>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        {% for cat in categories %}
+        <a href="{{ url_for('products_list', category=cat) }}" class="btn btn-secondary btn-sm" id="category-pill-{{ cat|lower }}">{{ cat }}</a>
+        {% endfor %}
+    </div>
+</section>
+
+<section>
+    <h2 style="margin-bottom: 16px;">Featured Products</h2>
+    <div class="product-grid" id="featured-products-grid">
+        {% for product in products %}
+        <article class="product-card" id="product-card-{{ product.id }}">
+            <div>
+                <div class="product-thumb">{{ product.category }}</div>
+                <span class="badge badge-info">{{ product.badge }}</span>
+                <a href="{{ url_for('product_detail', product_id=product.id) }}" class="product-title" id="product-link-{{ product.id }}">
+                    {{ product.name }}
+                </a>
+                <p style="font-size:0.88rem; color:var(--text-muted); margin:6px 0 10px;">
+                    {{ product.description[:92] }}...
+                </p>
+            </div>
+            <div>
+                <div class="product-price" id="product-price-{{ product.id }}">{{ product.formatted_price }}</div>
+                <div style="display:flex; gap:8px;">
+                    <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        style="flex:1;"
+                        id="add-to-cart-{{ product.id }}"
+                        onclick="addToCart({{ product.id }}, 1)"
+                    >
+                        Add to Cart
+                    </button>
+                    <a href="{{ url_for('product_detail', product_id=product.id) }}" class="btn btn-secondary btn-sm" id="view-product-{{ product.id }}">
+                        Details
+                    </a>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

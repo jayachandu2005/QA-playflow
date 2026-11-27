@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Order Payment Status — {{ order.order_ref }}{% endblock %}
+
+{% block content %}
+<div class="gateway-shell">
+    <div class="card">
+        <div class="alert {{ 'alert-warning' if order.payment_status == 'PENDING' else 'alert-danger' }}" id="failure-banner">
+            <h1 id="failure-heading" style="margin:0 0 6px; font-size:1.45rem;">
+                {% if duplicate_error %}
+                Duplicate Payment Blocked
+                {% elif order.payment_status == 'PENDING' %}
+                Payment Pending Confirmation
+                {% elif order.payment_status == 'CANCELLED' %}
+                Payment Cancelled
+                {% else %}
+                Payment Failed
+                {% endif %}
+            </h1>
+            <p id="failure-reason" style="margin:0;">{{ display_reason }}</p>
+        </div>
+
+        <div class="summary-row">
+            <span>Order Reference</span>
+            <strong id="order-ref">{{ order.order_ref }}</strong>
+        </div>
+        <div class="summary-row">
+            <span>Payment Status</span>
+            <span id="payment-status" class="badge {{ 'badge-warning' if order.payment_status == 'PENDING' else 'badge-danger' }}">
+                {{ order.payment_status }}
+            </span>
+        </div>
+        <div class="summary-row">
+            <span>Order Status</span>
+            <span id="order-status" class="badge badge-neutral">{{ order.order_status }}</span>
+        </div>
+        <div class="summary-row">
+            <span>Transaction Reference</span>
+            <span id="transaction-ref">{{ order.gateway_payment_id or 'N/A' }}</span>
+        </div>
+        <div class="summary-row total">
+            <span>Order Total</span>
+            <span id="order-total">{{ order.total_paise|inr }}</span>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;">
+            {% if order.payment_status != 'PAID' %}
+            <a href="{{ url_for('payment_page', order_ref=order.order_ref) }}" id="retry-payment-btn" class="btn btn-primary" style="flex:1;">
+                Retry Payment
+            </a>
+            {% else %}
+            <a href="{{ url_for('order_success_page', order_ref=order.order_ref) }}" id="view-confirmation-btn" class="btn btn-success" style="flex:1;">
+                View Paid Order
+            </a>
+            {% endif %}
+            <a href="{{ url_for('order_history_page') }}" id="view-order-history-btn" class="btn btn-secondary" style="flex:1;">
+                Order History
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

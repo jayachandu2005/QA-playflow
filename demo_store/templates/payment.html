@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Payment — {{ order.order_ref }}{% endblock %}
+
+{% block content %}
+<div class="gateway-shell">
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <h1 style="margin:0; font-size:1.45rem;">Complete Payment</h1>
+            <span class="badge {{ 'badge-info' if provider_name == 'simulator' else 'badge-success' }}" id="payment-gateway-badge">
+                {{ 'LOCAL SIMULATOR' if provider_name == 'simulator' else 'RAZORPAY TEST MODE' }}
+            </span>
+        </div>
+
+        {% if provider_name == 'simulator' %}
+        <div class="alert alert-info" id="simulator-notice">
+            <strong>Local Simulated Payment Provider Active:</strong> No external Razorpay credentials are configured.
+            This checkout simulates card/UPI authorization and 3DS OTP verification locally.
+        </div>
+        {% endif %}
+
+        {% if duplicate_blocked %}
+        <div class="alert alert-warning" id="duplicate-payment-alert">
+            <strong>DUPLICATE_PAYMENT_BLOCKED:</strong> Order <strong id="payment-order-ref">{{ order.order_ref }}</strong>
+            has already been paid (Ref: <strong>{{ order.gateway_payment_id }}</strong>). Additional payments are blocked.
+        </div>
+        {% else %}
+        <div class="summary-row">
+            <span>Order Reference</span>
+            <strong id="payment-order-ref">{{ order.order_ref }}</strong>
+        </div>
+        {% endif %}
+
+        <div class="summary-row">
+            <span>Customer</span>
+            <span>{{ order.customer_name }} ({{ order.customer_email }})</span>
+        </div>
+        <div class="summary-row">
+            <span>Selected Method</span>
+            <span id="payment-selected-method" style="text-transform:uppercase;">{{ order.payment_method }}</span>
+        </div>
+        <div class="summary-row">
+            <span>Payment Status</span>
+            <span id="payment-status-badge" class="badge {{ 'badge-success' if order.payment_status == 'PAID' else 'badge-warning' }}">
+                {{ order.payment_status }}
+            </span>
+        </div>
+        <div class="summary-row total">
+            <span>Amount Payable</span>
+            <span id="payment-order-total" data-paise="{{ order.total_paise }}">{{ order.total_paise|inr }}</span>
+        </div>
+
+        <div id="payment-error-box" class="alert alert-danger" style="display:none; margin-top:14px;"></div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 20px;">
+            <button
+                type="button"
+                id="start-payment-btn"
+                class="btn btn-primary"
+                style="flex:1;"
+                {% if duplicate_blocked %}disabled{% endif %}
+                onclick="initiatePayment()"
+            >
+                Proceed to Payment Gateway
+            </button>
+            {% if not duplicate_blocked %}
+            <button
+                type="button"
+                id="cancel-order-payment-btn"
+                class="btn btn-secondary"
+                onclick="cancelPayment()"
+            >
+                Cancel
+            </button>
+            {% else %}
+            <a href="{{ url_for('order_success_page', order_ref=order.order_ref) }}" id="view-paid-confirmation-btn" class="btn btn-success">
+                View Confirmation
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if provider_name == 'razorpay' %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+{% endif %}
+<script>
+const ORDER_REF = "{{ order.order_ref }}";
+const PAYMENT_METHOD = "{{ order.payment_method }}";
+const PROVIDER_NAME = "{{ provider_name }}";
+
+function showPaymentError(msg) {
+    const box = document.getElementById("payment-error-box");
+    box.textContent = msg;
+    box.style.display = "block";
+}
+
+async function initiatePayment() {
+    const btn = document.getElementById("start-payment-btn");
+    btn.disabled = true;
+    try {
+        const res = await fetch("/api/payment/create-order", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ order_ref: ORDER_REF, payment_method: PAYMENT_METHOD }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showPaymentError((data.error || "ERROR") + ": " + (data.message || "Unable to initiate payment."));
+            btn.disabled = false;
+            return;
+        }
+
+        if (data.provider === "simulator" && data.checkout_url) {
+            window.location.href = data.checkout_url;
+            return;
+        }
+
+        // Official Razorpay Test Mode Checkout
+        const options = {
+            key: data.key_id,
+            amount: data.amount_paise,
+            currency: data.currency,
+            name: "PayFlow Demo Store",
+            description: "Order " + ORDER_REF,
+            order_id: data.gateway_order_id,
+            prefill: data.prefill || {},
+            theme: { color: "#4f46e5" },
+            handler: async function (response) {
+                const verifyRes = await fetch("/api/payment/verify", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        order_ref: ORDER_REF,
+                        razorpay_order_id: response.razorpay_order_id,
+                        razorpay_payment_id: response.razorpay_payment_id,
+                        razorpay_signature: response.razorpay_signature,
+                    }),
+                });
+                if (verifyRes.ok) {
+                    window.location.href = "/order/success/" + ORDER_REF;
+                } else {
+                    window.location.href = "/order/failure/" + ORDER_REF;
+                }
+            },
+            modal: {
+                ondismiss: async function () {
+                    await cancelPayment("Payment modal dismissed by user");
+                },
+            },
+        };
+        const rzp = new Razorpay(options);
+        rzp.on("payment.failed", function () {
+            window.location.href = "/order/failure/" + ORDER_REF;
+        });
+        rzp.open();
+    } catch (err) {
+        showPaymentError("Network error while starting payment: " + err.message);
+        btn.disabled = false;
+    }
+}
+
+async function cancelPayment(reason = "Cancelled by customer on payment page") {
+    await fetch("/api/payment/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order_ref: ORDER_REF, reason: reason }),
+    });
+    window.location.href = "/order/failure/" + ORDER_REF;
+}
+</script>
+{% endblock %}

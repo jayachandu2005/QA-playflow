@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Order History — PayFlow Demo Store{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 22px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+        <div>
+            <h1 style="margin:0 0 4px; font-size:1.5rem;">Order History</h1>
+            <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">
+                Inspect placed orders, payment statuses, and gateway transaction references.
+            </p>
+        </div>
+        <form method="get" action="{{ url_for('order_history_page') }}" class="search-bar" id="order-history-filter-form">
+            <input
+                type="text"
+                name="q"
+                id="order-search-input"
+                class="input"
+                value="{{ search_query }}"
+                placeholder="Search Order Ref, email, or name..."
+            >
+            <select name="status" id="order-status-filter" style="width:auto;">
+                <option value="ALL" {% if selected_status == 'ALL' %}selected{% endif %}>All Statuses</option>
+                <option value="PAID" {% if selected_status == 'PAID' %}selected{% endif %}>PAID</option>
+                <option value="PENDING" {% if selected_status == 'PENDING' %}selected{% endif %}>PENDING</option>
+                <option value="FAILED" {% if selected_status == 'FAILED' %}selected{% endif %}>FAILED</option>
+                <option value="CANCELLED" {% if selected_status == 'CANCELLED' %}selected{% endif %}>CANCELLED</option>
+                <option value="UNPAID" {% if selected_status == 'UNPAID' %}selected{% endif %}>UNPAID</option>
+            </select>
+            <button type="submit" id="order-search-btn" class="btn btn-primary">Search</button>
+        </form>
+    </div>
+</div>
+
+{% if orders %}
+<div class="card table-wrap">
+    <table id="order-history-table">
+        <thead>
+            <tr>
+                <th>Order Ref</th>
+                <th>Customer</th>
+                <th>Total</th>
+                <th>Method / Gateway</th>
+                <th>Payment Status</th>
+                <th>Transaction Ref</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr id="order-row-{{ order.order_ref }}" data-order-ref="{{ order.order_ref }}">
+                <td><strong>{{ order.order_ref }}</strong><br><small style="color:var(--text-muted);">{{ order.created_at }}</small></td>
+                <td>{{ order.customer_name }}<br><small style="color:var(--text-muted);">{{ order.customer_email }}</small></td>
+                <td><strong>{{ order.total_paise|inr }}</strong></td>
+                <td>{{ order.payment_method|upper }}<br><small style="color:var(--text-muted);">{{ order.gateway_provider }}</small></td>
+                <td>
+                    <span
+                        id="history-status-{{ order.order_ref }}"
+                        class="badge {{ 'badge-success' if order.payment_status == 'PAID' else ('badge-warning' if order.payment_status == 'PENDING' else 'badge-danger') }}"
+                    >
+                        {{ order.payment_status }}
+                    </span>
+                </td>
+                <td id="history-tx-{{ order.order_ref }}">{{ order.gateway_payment_id or '—' }}</td>
+                <td>
+                    {% if order.payment_status == 'PAID' %}
+                    <a href="{{ url_for('order_success_page', order_ref=order.order_ref) }}" class="btn btn-secondary btn-sm">View Receipt</a>
+                    {% else %}
+                    <a href="{{ url_for('payment_page', order_ref=order.order_ref) }}" class="btn btn-primary btn-sm">Pay / Retry</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card" id="no-orders-message" style="text-align:center; padding:42px;">
+    <h3>No orders found</h3>
+    <p style="color:var(--text-muted);">Complete a checkout journey to see order records here.</p>
+    <a href="{{ url_for('products_list') }}" class="btn btn-primary">Shop Products</a>
+</div>
+{% endif %}
+{% endblock %}

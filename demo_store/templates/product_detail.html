@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — PayFlow Demo Store{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 14px;">
+    <a href="{{ url_for('products_list') }}" class="nav-link" style="color:var(--primary);" id="back-to-products-link">
+        &larr; Back to Catalog
+    </a>
+</div>
+
+<div class="card split-layout">
+    <div>
+        <div class="product-thumb" style="height: 240px; font-size: 1.2rem;">
+            {{ product.category }} &bull; {{ product.sku }}
+        </div>
+        <h3 style="margin:18px 0 8px;">Key Specifications</h3>
+        <ul style="padding-left: 18px; color: var(--text-muted);">
+            {% for spec in product.specs_list %}
+            <li>{{ spec }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div>
+        <span class="badge badge-info">{{ product.badge }}</span>
+        <h1 id="detail-product-name" style="margin:10px 0 6px;">{{ product.name }}</h1>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin:0 0 12px;">
+            SKU: <span id="detail-product-sku">{{ product.sku }}</span> &bull;
+            In Stock: <span id="detail-product-stock">{{ product.stock }}</span> units
+        </p>
+        <div class="product-price" id="detail-product-price" style="font-size:1.65rem;">
+            {{ product.formatted_price }}
+        </div>
+        <p id="detail-product-description" style="color:var(--text-muted); margin-bottom:20px;">
+            {{ product.description }}
+        </p>
+
+        <div class="form-group" style="max-width: 140px;">
+            <label for="detail-quantity">Quantity</label>
+            <input type="number" id="detail-quantity" class="input" value="1" min="1" max="10">
+        </div>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top: 14px;">
+            <button
+                type="button"
+                id="add-to-cart-btn"
+                class="btn btn-primary"
+                onclick="addToCart({{ product.id }}, document.getElementById('detail-quantity').value, 'cart-message')"
+            >
+                Add to Cart
+            </button>
+            <a href="{{ url_for('cart_page') }}" id="go-to-cart-btn" class="btn btn-secondary">
+                Go to Cart
+            </a>
+        </div>
+
+        <div id="cart-message" class="alert alert-success" style="display:none; margin-top:16px;"></div>
+    </div>
+</div>
+{% endblock %}
